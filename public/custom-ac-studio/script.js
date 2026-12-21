@@ -3,18 +3,18 @@
  * ----------------------------------------------------------------------------
  * Zero dependencies. Handles:
  *  - Config hydration from window.STUDIO_CONFIG (config.js)
- *  - Sticky header state & active navigation highlighting
- *  - Accessible mobile navigation drawer
+ *  - Sticky header state & accurate section scroll-spy
+ *  - Accessible mobile navigation drawer with keyboard focus trap & Escape close
  *  - Subtle IntersectionObserver scroll reveals (respects prefers-reduced-motion)
- *  - Touch & keyboard-friendly before/after comparison slider
+ *  - Touch & keyboard-friendly before/after comparison slider with edge label fading
  *  - Finish selector updating preview image, specs & quote shortcut
- *  - Gallery lightbox modal with keyboard navigation & focus restoration
- *  - Filterable concept portfolio
+ *  - Gallery lightbox modal with keyboard focus trap, arrows & focus restoration
+ *  - Filterable concept portfolio with balanced single-result layout
  *  - FAQ accordion
  *  - Testimonial-ready renderer (zero invented testimonials)
  *  - Quote enquiry form validation, file checks, review/confirmation step,
- *    and mailto:/WhatsApp link preparation
- *  - Back-to-top control
+ *    WhatsApp (primary) and email (secondary) enquiry preparation
+ *  - Smart back-to-top control (avoids persistent overlap on mobile downward scroll)
  */
 
 (function () {
@@ -33,6 +33,8 @@
       family: "Timber Series",
       image: "assets/images/finishes/natural-oak.jpg",
       alt: "Illustrative concept of a wall-mounted air conditioner exterior casing finished in natural pale oak wood grain",
+      swatchPosition: "50% 48%",
+      swatchSize: "260%",
       sheen: "Matte to low satin",
       pairing: "Ivory plaster, pale oak, oatmeal linen",
       spaces: "Living rooms, calm bedrooms, studios",
@@ -46,6 +48,8 @@
       family: "Timber Series",
       image: "assets/images/finishes/dark-walnut.jpg",
       alt: "Illustrative concept of a wall-mounted air conditioner exterior casing finished in rich dark walnut wood grain",
+      swatchPosition: "50% 47%",
+      swatchSize: "260%",
       sheen: "Satin clearcoat",
       pairing: "Warm sand walls, walnut millwork, bronze",
       spaces: "Hospitality suites, lounges, dining rooms",
@@ -59,6 +63,8 @@
       family: "Stone Series",
       image: "assets/images/finishes/white-marble.jpg",
       alt: "Illustrative concept of a wall-mounted air conditioner exterior casing finished in white Calacatta marble pattern",
+      swatchPosition: "50% 49%",
+      swatchSize: "250%",
       sheen: "Soft satin",
       pairing: "Sand limewash, brass fixtures, pale stone",
       spaces: "Bright residences, boutiques, dressing rooms",
@@ -72,6 +78,8 @@
       family: "Stone Series",
       image: "assets/images/finishes/black-marble.jpg",
       alt: "Illustrative concept of a wall-mounted air conditioner exterior casing finished in Nero black marble pattern",
+      swatchPosition: "50% 47%",
+      swatchSize: "250%",
       sheen: "Satin clearcoat",
       pairing: "Espresso oak, travertine, brushed brass",
       spaces: "Executive offices, libraries, moody suites",
@@ -85,6 +93,8 @@
       family: "Stone Series",
       image: "assets/images/finishes/travertine-stone.jpg",
       alt: "Illustrative concept of a wall-mounted air conditioner exterior casing finished in honed warm travertine limestone pattern",
+      swatchPosition: "50% 49%",
+      swatchSize: "260%",
       sheen: "Low matte",
       pairing: "Limewash plaster, travertine, olive wood",
       spaces: "Wellness lounges, spas, minimalist homes",
@@ -98,6 +108,8 @@
       family: "Artistic Series",
       image: "assets/images/finishes/artistic-abstract.jpg",
       alt: "Illustrative concept of a wall-mounted air conditioner exterior casing finished in artistic abstract bronze, sand, and espresso ink swirls",
+      swatchPosition: "50% 49%",
+      swatchSize: "250%",
       sheen: "Satin clearcoat",
       pairing: "Plain ivory walls, rattan, ceramic stoneware",
       spaces: "Design galleries, cafés, feature living spaces",
@@ -140,7 +152,7 @@
   ];
 
   /* ------------------------------------------------------------------------
-     2. Utility Helpers
+     2. Utility & Focus-Trap Helpers
      ------------------------------------------------------------------------ */
   function getNestedValue(obj, path) {
     return path.split(".").reduce((acc, part) => (acc && acc[part] !== undefined ? acc[part] : undefined), obj);
@@ -160,6 +172,40 @@
     return div.innerHTML;
   }
 
+  /**
+   * Keeps Tab / Shift+Tab navigation trapped inside an open modal or drawer.
+   */
+  function trapFocus(container, event) {
+    if (event.key !== "Tab") return;
+    const selectors = [
+      "a[href]",
+      "button:not([disabled])",
+      "input:not([disabled])",
+      "select:not([disabled])",
+      "textarea:not([disabled])",
+      "[tabindex]:not([tabindex='-1'])"
+    ].join(",");
+
+    const focusable = Array.from(container.querySelectorAll(selectors)).filter((el) => {
+      return el.offsetParent !== null && !el.hasAttribute("hidden");
+    });
+
+    if (focusable.length === 0) return;
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+
+    if (event.shiftKey) {
+      if (document.activeElement === first || !container.contains(document.activeElement)) {
+        event.preventDefault();
+        last.focus();
+      }
+    } else if (document.activeElement === last || !container.contains(document.activeElement)) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
   /* ------------------------------------------------------------------------
      3. Hydrate Editable Brand & Contact Details from config.js
      ------------------------------------------------------------------------ */
@@ -176,18 +222,9 @@
       document.title = `${config.businessName} — Hydro-Dipped Air Conditioner Casings`;
     }
 
-    const emailEl = document.getElementById("display-email");
     const waEl = document.getElementById("display-whatsapp");
+    const emailEl = document.getElementById("display-email");
     const phoneEl = document.getElementById("display-phone");
-
-    if (emailEl && isSafeText(config.email)) {
-      const link = document.createElement("a");
-      link.href = `mailto:${encodeURIComponent(config.email.trim()).replace(/%40/g, "@")}`;
-      link.textContent = config.email.trim();
-      link.style.textDecoration = "underline";
-      emailEl.textContent = "";
-      emailEl.appendChild(link);
-    }
 
     const waDigits = sanitizePhoneDigits(config.whatsappNumber);
     if (waEl && waDigits.length >= 7) {
@@ -201,6 +238,15 @@
       waEl.appendChild(link);
     }
 
+    if (emailEl && isSafeText(config.email)) {
+      const link = document.createElement("a");
+      link.href = `mailto:${config.email.trim()}`;
+      link.textContent = config.email.trim();
+      link.style.textDecoration = "underline";
+      emailEl.textContent = "";
+      emailEl.appendChild(link);
+    }
+
     if (phoneEl && isSafeText(config.phone)) {
       const link = document.createElement("a");
       link.href = `tel:${config.phone.replace(/[^\d+]/g, "")}`;
@@ -210,9 +256,19 @@
       phoneEl.appendChild(link);
     }
 
-    // Footer optional contact & social links
+    // Footer optional contact & social links (WhatsApp listed first)
     const footerList = document.getElementById("footer-contact-links");
     if (footerList) {
+      if (waDigits.length >= 7) {
+        const li = document.createElement("li");
+        const a = document.createElement("a");
+        a.href = `https://wa.me/${waDigits}`;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = `WhatsApp: +${waDigits}`;
+        li.appendChild(a);
+        footerList.appendChild(li);
+      }
       if (isSafeText(config.email)) {
         const li = document.createElement("li");
         const a = document.createElement("a");
@@ -251,7 +307,6 @@
       });
     }
 
-    // Render real testimonials if provided in config.js (keeps honest placeholder otherwise)
     renderTestimonials();
   }
 
@@ -273,7 +328,6 @@
       if (!item || !isSafeText(item.quote) || !isSafeText(item.author)) return;
       const card = document.createElement("blockquote");
       card.className = "testimonial-card";
-      card.style.margin = "0";
 
       const quote = document.createElement("p");
       quote.className = "testimonial-quote";
@@ -300,31 +354,60 @@
   }
 
   /* ------------------------------------------------------------------------
-     4. Sticky Header, Scroll Spy & Back-to-Top
+     4. Sticky Header, Scroll Spy, Smart Back-to-Top & Mobile Drawer
      ------------------------------------------------------------------------ */
   function initNavigationAndScroll() {
     const header = document.getElementById("site-header");
     const backToTop = document.getElementById("back-to-top");
     const navLinks = Array.from(document.querySelectorAll(".primary-nav .nav-link"));
-    const sectionTargets = navLinks
-      .map((link) => {
-        const id = link.getAttribute("href");
-        return id && id.startsWith("#") ? document.querySelector(id) : null;
-      })
-      .filter(Boolean);
+    const navHrefSet = new Set(navLinks.map((l) => l.getAttribute("href")));
+    const allSections = Array.from(document.querySelectorAll("main > section[id]"));
+    let lastScrollY = window.scrollY || 0;
 
-    function onScroll() {
+    function updateScrollUI() {
       const y = window.scrollY || window.pageYOffset;
+      const scrollingUp = y < lastScrollY;
+      const nearBottom = y + window.innerHeight >= document.documentElement.scrollHeight - 420;
+      const isMobile = window.innerWidth < 768;
+
       if (header) {
         header.classList.toggle("is-scrolled", y > 40);
       }
+
       if (backToTop) {
-        backToTop.classList.toggle("is-visible", y > 520);
+        // On mobile, show only while scrolling upward or near footer so it never covers body copy
+        const shouldShow = y > 480 && (!isMobile || scrollingUp || nearBottom);
+        backToTop.classList.toggle("is-visible", shouldShow);
       }
+
+      // Accurate scroll-spy that clears stale underlines on unlinked sections (#gallery, #clients, #quote)
+      let activeId = "";
+      const probeY = y + Math.min(window.innerHeight * 0.32, 260);
+      for (const sec of allSections) {
+        const top = sec.offsetTop;
+        const bottom = top + sec.offsetHeight;
+        if (probeY >= top && probeY < bottom) {
+          activeId = `#${sec.id}`;
+          break;
+        }
+      }
+      navLinks.forEach((link) => {
+        const href = link.getAttribute("href");
+        const isActive = navHrefSet.has(activeId) && href === activeId;
+        link.classList.toggle("is-active", isActive);
+        if (isActive) {
+          link.setAttribute("aria-current", "location");
+        } else {
+          link.removeAttribute("aria-current");
+        }
+      });
+
+      lastScrollY = Math.max(0, y);
     }
 
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
+    updateScrollUI();
+    window.addEventListener("scroll", updateScrollUI, { passive: true });
+    window.addEventListener("resize", updateScrollUI, { passive: true });
 
     if (backToTop) {
       backToTop.addEventListener("click", () => {
@@ -333,23 +416,7 @@
       });
     }
 
-    if ("IntersectionObserver" in window && sectionTargets.length > 0) {
-      const spy = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (!entry.isIntersecting) return;
-            const id = `#${entry.target.id}`;
-            navLinks.forEach((link) => {
-              link.classList.toggle("is-active", link.getAttribute("href") === id);
-            });
-          });
-        },
-        { rootMargin: "-30% 0px -60% 0px", threshold: 0 }
-      );
-      sectionTargets.forEach((section) => spy.observe(section));
-    }
-
-    // Mobile drawer
+    // Mobile drawer with keyboard focus trap & focus restoration
     const menuToggle = document.getElementById("menu-toggle");
     const menuClose = document.getElementById("menu-close");
     const mobileNav = document.getElementById("mobile-nav");
@@ -365,29 +432,33 @@
       if (menuClose) menuClose.focus();
     }
 
-    function closeMenu() {
+    function closeMenu(restoreFocus = true) {
       if (!mobileNav || !menuToggle) return;
       mobileNav.classList.remove("is-open");
       mobileNav.setAttribute("aria-hidden", "true");
       menuToggle.setAttribute("aria-expanded", "false");
       document.body.style.overflow = "";
-      if (lastFocusedBeforeMenu && typeof lastFocusedBeforeMenu.focus === "function") {
+      if (restoreFocus && lastFocusedBeforeMenu && typeof lastFocusedBeforeMenu.focus === "function") {
         lastFocusedBeforeMenu.focus();
       }
     }
 
     if (menuToggle) menuToggle.addEventListener("click", openMenu);
-    if (menuClose) menuClose.addEventListener("click", closeMenu);
+    if (menuClose) menuClose.addEventListener("click", () => closeMenu(true));
     if (mobileNav) {
       mobileNav.querySelectorAll("a").forEach((link) => {
-        link.addEventListener("click", closeMenu);
+        link.addEventListener("click", () => closeMenu(false));
+      });
+      document.addEventListener("keydown", (event) => {
+        if (!mobileNav.classList.contains("is-open")) return;
+        if (event.key === "Escape") {
+          event.preventDefault();
+          closeMenu(true);
+        } else {
+          trapFocus(mobileNav, event);
+        }
       });
     }
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && mobileNav && mobileNav.classList.contains("is-open")) {
-        closeMenu();
-      }
-    });
   }
 
   /* ------------------------------------------------------------------------
@@ -411,7 +482,7 @@
           obs.unobserve(entry.target);
         });
       },
-      { rootMargin: "0px 0px -6% 0px", threshold: 0.08 }
+      { rootMargin: "0px 0px -6% 0px", threshold: 0.06 }
     );
 
     elements.forEach((el) => observer.observe(el));
@@ -423,6 +494,8 @@
   function initComparisonSlider() {
     const frame = document.getElementById("compare-frame");
     const range = document.getElementById("compare-range");
+    const beforeLabel = document.getElementById("compare-label-before");
+    const afterLabel = document.getElementById("compare-label-after");
     const chips = Array.from(document.querySelectorAll("[data-compare-set]"));
     if (!frame || !range) return;
 
@@ -431,12 +504,17 @@
       frame.style.setProperty("--position", `${clamped}%`);
       range.value = String(clamped);
 
+      // Fade labels near extremes so divider never cuts through badge text
+      if (beforeLabel) beforeLabel.classList.toggle("is-faded", clamped < 14);
+      if (afterLabel) afterLabel.classList.toggle("is-faded", clamped > 86);
+
       chips.forEach((chip) => {
         const target = Number(chip.getAttribute("data-compare-set"));
         chip.classList.toggle("is-active", Math.abs(target - clamped) <= 4);
       });
     }
 
+    setPosition(range.value);
     range.addEventListener("input", () => setPosition(range.value));
     chips.forEach((chip) => {
       chip.addEventListener("click", () => {
@@ -444,7 +522,6 @@
       });
     });
 
-    // Direct pointer drag support for comfortable touch interaction
     let isDragging = false;
     function updateFromPointer(clientX) {
       const rect = frame.getBoundingClientRect();
@@ -508,7 +585,7 @@
         previewImg.src = finish.image;
         previewImg.alt = finish.alt;
         previewImg.classList.remove("is-switching");
-      }, 120);
+      }, 110);
 
       if (titleEl) titleEl.textContent = finish.name;
       if (familyEl) familyEl.textContent = `${finish.family} · Sample Concept ${finish.code}`;
@@ -532,7 +609,7 @@
       btn.setAttribute("tabindex", index === 0 ? "0" : "-1");
 
       btn.innerHTML = `
-        <span class="finish-swatch" style="background-image: url('${finish.image}');" aria-hidden="true"></span>
+        <span class="finish-swatch" style="background-image: url('${finish.image}'); background-size: ${finish.swatchSize}; background-position: ${finish.swatchPosition};" aria-hidden="true"></span>
         <span>
           <span class="finish-option-name">${escapeHTML(finish.name)}</span>
           <span class="finish-option-meta">${escapeHTML(finish.family)}</span>
@@ -578,7 +655,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     8. Gallery Lightbox
+     8. Gallery Lightbox (Focus Trap, Keyboard Navigation, Clean Close)
      ------------------------------------------------------------------------ */
   function initLightbox() {
     const lightbox = document.getElementById("lightbox");
@@ -595,6 +672,13 @@
 
     let currentIndex = 0;
     let lastFocused = null;
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let trackingTouch = false;
+
+    if (counterEl) {
+      counterEl.setAttribute("aria-live", "polite");
+    }
 
     function showSlide(index) {
       currentIndex = (index + GALLERY_ITEMS.length) % GALLERY_ITEMS.length;
@@ -618,6 +702,8 @@
     function closeLightbox() {
       lightbox.classList.remove("is-open");
       lightbox.setAttribute("aria-hidden", "true");
+      imgEl.removeAttribute("src");
+      imgEl.alt = "";
       document.body.style.overflow = "";
       if (lastFocused && typeof lastFocused.focus === "function") {
         lastFocused.focus();
@@ -639,21 +725,71 @@
       if (event.target === lightbox) closeLightbox();
     });
 
+    // Touchscreen swipe navigation (horizontal swipes >= 45px, ignoring vertical drags)
+    lightbox.addEventListener(
+      "touchstart",
+      (event) => {
+        if (!lightbox.classList.contains("is-open") || event.touches.length !== 1) return;
+        touchStartX = event.touches[0].clientX;
+        touchStartY = event.touches[0].clientY;
+        trackingTouch = true;
+      },
+      { passive: true }
+    );
+
+    lightbox.addEventListener(
+      "touchend",
+      (event) => {
+        if (!trackingTouch || !lightbox.classList.contains("is-open")) return;
+        trackingTouch = false;
+        const touch = event.changedTouches && event.changedTouches[0];
+        if (!touch) return;
+        const dx = touch.clientX - touchStartX;
+        const dy = touch.clientY - touchStartY;
+        if (Math.abs(dx) >= 45 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+          if (dx < 0) {
+            showSlide(currentIndex + 1);
+          } else {
+            showSlide(currentIndex - 1);
+          }
+        }
+      },
+      { passive: true }
+    );
+
+    lightbox.addEventListener(
+      "touchcancel",
+      () => {
+        trackingTouch = false;
+      },
+      { passive: true }
+    );
+
     document.addEventListener("keydown", (event) => {
       if (!lightbox.classList.contains("is-open")) return;
-      if (event.key === "Escape") closeLightbox();
-      if (event.key === "ArrowLeft") showSlide(currentIndex - 1);
-      if (event.key === "ArrowRight") showSlide(currentIndex + 1);
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeLightbox();
+      } else if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        showSlide(currentIndex - 1);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        showSlide(currentIndex + 1);
+      } else {
+        trapFocus(lightbox, event);
+      }
     });
   }
 
   /* ------------------------------------------------------------------------
-     9. Portfolio Filters
+     9. Portfolio Filters (Balanced Lone-Card Layout)
      ------------------------------------------------------------------------ */
   function initPortfolioFilters() {
+    const grid = document.getElementById("portfolio-grid");
     const buttons = Array.from(document.querySelectorAll(".filter-btn[data-filter]"));
     const cards = Array.from(document.querySelectorAll(".portfolio-card[data-category]"));
-    if (buttons.length === 0 || cards.length === 0) return;
+    if (!grid || buttons.length === 0 || cards.length === 0) return;
 
     buttons.forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -665,10 +801,14 @@
           b.setAttribute("aria-pressed", active ? "true" : "false");
         });
 
+        let visibleCount = 0;
         cards.forEach((card) => {
           const match = filter === "all" || card.getAttribute("data-category") === filter;
           card.hidden = !match;
+          if (match) visibleCount += 1;
         });
+
+        grid.classList.toggle("is-single-result", visibleCount === 1);
       });
     });
   }
@@ -686,7 +826,6 @@
         const panelId = trigger.getAttribute("aria-controls");
         const panel = panelId ? document.getElementById(panelId) : null;
 
-        // Close others for a clean editorial rhythm
         triggers.forEach((other) => {
           if (other === trigger) return;
           other.setAttribute("aria-expanded", "false");
@@ -712,17 +851,19 @@
   }
 
   /* ------------------------------------------------------------------------
-     11. Quote Enquiry Form (Validation, File Checks & Review Step)
+     11. Quote Enquiry Form (WhatsApp Primary, Email Secondary)
      ------------------------------------------------------------------------ */
   function initEnquiryForm() {
+    const quoteSection = document.getElementById("quote");
     const form = document.getElementById("enquiry-form");
     const statusBanner = document.getElementById("form-status-banner");
     const reviewPanel = document.getElementById("review-panel");
+    const reviewHeading = document.getElementById("review-heading");
     const reviewSummary = document.getElementById("review-summary");
     const uploadReminder = document.getElementById("review-upload-reminder");
     const configMissingAlert = document.getElementById("config-missing-alert");
-    const sendEmailBtn = document.getElementById("send-email-btn");
     const sendWhatsappBtn = document.getElementById("send-whatsapp-btn");
+    const sendEmailBtn = document.getElementById("send-email-btn");
     const copyBtn = document.getElementById("copy-summary-btn");
     const copyFeedback = document.getElementById("copy-feedback");
     const editBtn = document.getElementById("edit-enquiry-btn");
@@ -906,7 +1047,7 @@
         return;
       }
 
-      // Render Review Summary
+      // 10 paired fields (5 balanced rows) + 2 full-width fields
       const summaryRows = [
         ["Name", data.fullName],
         ["Email", data.email],
@@ -918,7 +1059,7 @@
         ["Quantity", String(qtyNum)],
         ["Preferred Finish", data.preferredFinish],
         ["Intended Environment", data.environment],
-        ["Design Preferences", data.designPreferences || "Not specified"],
+        ["Design Preferences", data.designPreferences || "Not specified", true],
         ["Project Description", data.projectDescription, true]
       ];
 
@@ -946,7 +1087,7 @@
         const totalFiles = data.acPhotoNames.length + data.referenceNames.length;
         if (totalFiles > 0) {
           uploadReminder.textContent =
-            "Note on selected photos: Browsers cannot attach local files automatically to mailto: or WhatsApp links. Please attach your selected image(s) directly inside your email client or WhatsApp chat before sending.";
+            "Note on selected photos: Browsers cannot attach local files automatically to WhatsApp or mailto: links. Please attach your selected image(s) directly inside WhatsApp or your email client before sending.";
           uploadReminder.hidden = false;
         } else {
           uploadReminder.hidden = true;
@@ -955,18 +1096,9 @@
 
       latestPlainTextSummary = buildSummaryText(data);
 
-      const configuredEmail = isSafeText(config.email) ? config.email.trim() : "";
       const configuredWA = sanitizePhoneDigits(config.whatsappNumber);
+      const configuredEmail = isSafeText(config.email) ? config.email.trim() : "";
       const subject = `${config.emailSubjectPrefix || "Custom AC Studio — Quotation Enquiry"} (${data.fullName})`;
-
-      if (sendEmailBtn) {
-        if (configuredEmail) {
-          sendEmailBtn.href = `mailto:${configuredEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(latestPlainTextSummary)}`;
-          sendEmailBtn.hidden = false;
-        } else {
-          sendEmailBtn.hidden = true;
-        }
-      }
 
       if (sendWhatsappBtn) {
         if (configuredWA.length >= 7) {
@@ -977,13 +1109,22 @@
         }
       }
 
+      if (sendEmailBtn) {
+        if (configuredEmail) {
+          sendEmailBtn.href = `mailto:${configuredEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(latestPlainTextSummary)}`;
+          sendEmailBtn.hidden = false;
+        } else {
+          sendEmailBtn.hidden = true;
+        }
+      }
+
       if (configMissingAlert) {
         const missing = [];
-        if (!configuredEmail) missing.push("email");
-        if (configuredWA.length < 7) missing.push("whatsappNumber");
+        if (configuredWA.length < 7) missing.push("whatsappNumber (primary)");
+        if (!configuredEmail) missing.push("email (alternative)");
         if (missing.length > 0) {
           configMissingAlert.textContent =
-            `Contact link setup required: Please add ${missing.join(" and ")} in config.js to enable direct sending buttons. In the meantime, use "Copy Summary" below to share your enquiry.`;
+            `Contact link setup required: Add ${missing.join(" and ")} in config.js to enable direct sending buttons. In the meantime, use "Copy Summary" below to share your enquiry.`;
           configMissingAlert.hidden = false;
         } else {
           configMissingAlert.hidden = true;
@@ -993,14 +1134,26 @@
       if (copyFeedback) copyFeedback.textContent = "";
       form.hidden = true;
       reviewPanel.hidden = false;
-      reviewPanel.focus();
+
+      // Scroll smoothly to #quote so sticky sidebar remains aligned; focus heading cleanly without outer box ring
+      if (quoteSection) {
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        quoteSection.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+      }
+      if (reviewHeading) {
+        reviewHeading.focus({ preventScroll: true });
+      }
     });
 
     if (editBtn) {
       editBtn.addEventListener("click", () => {
         reviewPanel.hidden = true;
         form.hidden = false;
-        form.fullName.focus();
+        if (quoteSection) {
+          const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          quoteSection.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+        }
+        form.fullName.focus({ preventScroll: true });
       });
     }
 
@@ -1026,7 +1179,7 @@
           }
         } catch (err) {
           if (copyFeedback) {
-            copyFeedback.textContent = "Unable to copy automatically. Please select and copy the summary text above.";
+            copyFeedback.textContent = "Unable to copy automatically. Please select and copy the summary details above.";
           }
         }
       });

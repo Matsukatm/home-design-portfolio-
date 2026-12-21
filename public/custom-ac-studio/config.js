@@ -6,9 +6,11 @@
  * placeholder/empty values so no fictional details are accidentally published.
  *
  * IMPORTANT:
- * - Replace `email` with your real enquiry email address (e.g. "hello@yourdomain.com").
- * - Replace `whatsappNumber` with digits only, including country code, no "+" or spaces
+ * - WhatsApp is configured as the PRIMARY enquiry channel.
+ *   Replace `whatsappNumber` with digits only, including country code, no "+" or spaces
  *   (e.g. "15551234567" or "447700900123"). Leave blank "" until ready.
+ * - Email is configured as the SECONDARY enquiry alternative.
+ *   Replace `email` with your real enquiry email address (e.g. "hello@yourdomain.com").
  * - Save this file and refresh index.html in your browser to see changes immediately.
  */
 
@@ -20,14 +22,14 @@ window.STUDIO_CONFIG = {
   year: "2026",
 
   // Contact Details (Replace with your real details before publishing)
-  email: "", // Example: "enquiries@yourbusiness.com"
-  phone: "", // Example: "+1 000 000 0000"
-  whatsappNumber: "", // Digits only with country code, no "+" or spaces. Example: "447700900000"
+  whatsappNumber: "", // PRIMARY channel — digits only with country code, no "+" or spaces. Example: "447700900000"
+  email: "",          // SECONDARY alternative — Example: "enquiries@yourbusiness.com"
+  phone: "",          // Optional display phone — Example: "+1 000 000 0000"
   location: "Location to be configured", // Example: "London & Surrounding Areas"
   serviceArea: "Available by appointment — update service coverage in config.js",
   businessHours: "Hours to be configured",
 
-  // Default subject line for prepared enquiry emails
+  // Default subject line for prepared email enquiries
   emailSubjectPrefix: "Custom AC Studio — Quotation Enquiry",
 
   // Social Profiles (Leave empty "" to keep hidden from the footer)
@@ -40,9 +42,9 @@ window.STUDIO_CONFIG = {
 
   // Editable handover & turnaround notes used in Process and FAQ sections
   serviceNotes: {
-    handoverStepTitle: "Handover or Coordination",
+    handoverStepTitle: "Handover",
     handoverStepSummary:
-      "Finished exterior casings are inspected, wrapped for protection, and prepared for pickup, delivery, or coordination with your qualified HVAC installer. Confirm whether in-house removal and refitting are offered in your area.",
+      "Inspected panels are wrapped for pickup, delivery, or coordination with your HVAC installer. Confirm local fitting options during consultation.",
     typicalLeadTime:
       "Lead times depend on casing complexity, film selection, curing schedule, and unit quantity. Confirm exact turnaround during consultation.",
     warrantyNote:

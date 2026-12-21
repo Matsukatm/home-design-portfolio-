@@ -22,7 +22,7 @@ Built exclusively with **HTML5, CSS3, and vanilla JavaScript** — zero framewor
 Custom_AC_Studio_Website/
 ├── index.html                  # Semantic single-page HTML5 markup
 ├── styles.css                  # Complete CSS3 design system & responsive layouts
-├── script.js                   # Vanilla JS interactivity & enquiry validation
+├── script.js                   # Vanilla JS interactivity, focus traps & enquiry validation
 ├── config.js                   # Editable business details, contacts & service notes
 ├── README.md                   # This guide
 ├── BUILD.md                    # Technical architecture & limitation notes
@@ -60,9 +60,9 @@ Open **`config.js`** in any plain-text editor. All brand and contact fields are 
 
 - **`businessName`** — Displayed in the browser tab, header wordmark, mobile drawer, and footer.
 - **`tagline`** & **`coreMessage`** — Hero eyebrow label and footer brand statement.
-- **`email`** — Your quotation email address (example: `"enquiries@yourdomain.com"`).
-- **`phone`** — Display phone number (example: `"+1 555 000 0000"`).
-- **`whatsappNumber`** — Digits only including country code, with no `+`, spaces, or dashes (example: `"447700900123"`).
+- **`whatsappNumber`** — **Primary enquiry channel.** Digits only including country code, with no `+`, spaces, or dashes (example: `"447700900123"`). Leave blank (`""`) until ready.
+- **`email`** — **Secondary enquiry alternative.** Your quotation email address (example: `"enquiries@yourdomain.com"`).
+- **`phone`** — Optional display phone number (example: `"+1 555 000 0000"`).
 - **`location`**, **`serviceArea`**, **`businessHours`** — Displayed in the quotation sidebar, mobile drawer, and footer.
 - **`socialLinks`** — Optional URLs (`instagram`, `pinterest`, `linkedin`, `behance`). Leave any value blank (`""`) to hide it from the footer.
 - **`serviceNotes`** — Editable handover wording, lead-time note, warranty reminder, and file-upload validation limits.
@@ -72,18 +72,18 @@ Save `config.js` and refresh `index.html` in your browser to apply edits.
 
 ---
 
-## Configuring Email & WhatsApp Quotation Links
+## Configuring WhatsApp (Primary) & Email (Secondary) Links
 
 This website is a **static frontend** with no backend server, database, or email relay.
 
 When a visitor submits the enquiry form:
 1. Client-side JavaScript validates required fields, email format, phone digit count, quantity, and any selected reference image types/sizes.
-2. A **Review / Confirmation step** displays all entered details clearly before anything happens.
+2. A **Review / Confirmation step** displays all entered details cleanly before anything happens.
 3. From that review panel:
-   - **Prepare Email Enquiry** opens a pre-filled `mailto:` draft to `config.email`. (Hidden automatically while `config.email` is empty.)
-   - **Prepare WhatsApp Enquiry** opens a pre-filled `https://wa.me/...` chat to `config.whatsappNumber`. (Hidden automatically while `config.whatsappNumber` is empty.)
+   - **Prepare WhatsApp Enquiry (Primary)** opens a pre-filled `https://wa.me/...` chat to `config.whatsappNumber`. (Hidden automatically while `config.whatsappNumber` is empty.)
+   - **Prepare Email Enquiry (Secondary)** opens a pre-filled `mailto:` draft to `config.email`. (Hidden automatically while `config.email` is empty.)
    - **Copy Summary** copies the structured enquiry brief to the clipboard as a reliable fallback.
-4. **Photo attachments:** Browsers cannot automatically attach local image files to `mailto:` or WhatsApp deep links. The review step reminds visitors to attach selected photos manually inside their email client or WhatsApp app.
+4. **Photo attachments:** Browsers cannot automatically attach local image files to WhatsApp or `mailto:` deep links. The review step reminds visitors to attach selected photos manually inside WhatsApp or their email client.
 
 ---
 
@@ -94,7 +94,7 @@ The 16 bundled images under `assets/images/` are **AI-generated illustrative con
 To replace them with your own real photography:
 1. Keep the same folder structure, filenames, and aspect ratios — **or** update the matching `src` paths in `index.html` and the `FINISHES` / `GALLERY_ITEMS` arrays inside `script.js`:
    - Hero & Before/After slider: **`16:9`** landscape
-   - Finishes, Interiors, Craftsmanship & Gallery: **`4:3`** (or matching portrait framing for the two macro intro frames)
+   - Finishes, Interiors, Craftsmanship & Gallery: **`4:3`** landscape (matching the uniform gallery grid and stacked macro frames)
 2. Update or remove the illustrative concept captions in `index.html`, `script.js`, and `config.js` once you replace sample images with verified client work.
 
 ---
@@ -118,4 +118,4 @@ Color palette and typography live in `:root` at the top of `styles.css`:
 - Enquiries are never transmitted to or stored on a server automatically.
 - No live 3D AC customization tool is included; the Finish Library is a curated image/description selector.
 - Sample imagery, portfolio typologies, and contact placeholders must be replaced with real business details and photography before commercial launch.
-- Because the user requested no automated tests, build tooling, or deployment, please open and manually inspect the site across your target desktop and mobile browsers after configuring `config.js`.
+- Inspect the site manually across your target desktop and mobile browsers after configuring `config.js`.
