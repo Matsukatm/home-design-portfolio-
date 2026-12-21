@@ -1,0 +1,6 @@
+{
+  "name": "Custom AC Studio",
+  "description": "Standalone HTML/CSS/JS portfolio website and downloadable package for Custom AC Studio hydro-dipped air conditioner casings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

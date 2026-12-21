@@ -1,0 +1,103 @@
+CUSTOM AC STUDIO — WEBSITE BUILD PROMPT
+
+Build a complete, premium, responsive portfolio website for a business
+that customizes air-conditioner exterior casings using hydro-dipping.
+The website’s main goals are to showcase finishes, explain the service,
+build trust, and generate quotation enquiries.
+
+BRAND & DESIGN - Temporary brand name: Custom AC Studio. Keep all
+business identity/contact details editable in config.js. - Core message:
+“We don’t just customize air conditioners. We make them belong in your
+space.” - Visual direction: Warm Luxury + Japandi + Contemporary Product
+Showcase. It should feel like a high-end interior-design/architectural
+portfolio, not a generic business template. - Palette: Ivory #F4F0E8,
+Warm Sand #D5C4AC, Walnut #795B43, Espresso #292622, Muted Bronze
+#A58B68. - Use Cormorant Garamond or Playfair Display for headings and
+Inter or Manrope for body text. - Use generous whitespace, editorial
+layouts, strong typography, refined motion, premium photography, and
+mobile-first responsive layouts. Avoid clutter, loud gradients,
+excessive rounded cards, and generic AI-looking design.
+
+TECHNICAL RULES - Use only HTML5, CSS3 and vanilla JavaScript. - No
+frameworks, libraries, TypeScript, Tailwind, Bootstrap, build tools,
+package managers, backend, or dependency installation. - Required files:
+index.html, styles.css, script.js, config.js, README.md and BUILD.md. -
+The site must open directly by opening index.html in a browser. Keep
+code organized, readable and commented where useful.
+
+IMAGERY - There are no real customer photos yet. Create/use suitable
+AI-generated sample images where image generation is available. -
+Include premium AC units with hydro-dipped casing finishes: natural
+oak/wood, dark walnut, marble (white and black), stone, and artistic
+abstract patterns. - Show AC units in realistic luxury homes, bedrooms,
+hotels, offices and commercial interiors. Include close-ups of surface
+texture/craftsmanship and before/after transformations. - Patterns must
+appear on the AC’s actual exterior casing—not on walls or surrounding
+objects. - Store local assets under assets/images/, organized into hero,
+finishes, transformations, interiors, craftsmanship and gallery
+folders. - Clearly label illustrative concepts as sample/concept work,
+never as actual client projects. Do not use broken links or invented
+remote image URLs. If image generation is unavailable, include a clear
+asset brief and document missing assets.
+
+WEBSITE CONTENT Create a cohesive one-page website with: 1.
+Header/navigation and cinematic hero with clear headline, supporting
+copy and “Request a Quote” CTA. 2. Brand introduction explaining
+hydro-dipping and the value of matching AC units to interior design. 3.
+Before/after transformation showcase with an interactive comparison
+slider. 4. Finish collection/selector: selecting a finish updates its
+displayed image and description. Do not pretend to provide live 3D
+customization. 5. Image gallery with lightbox for finishes, details and
+completed-style concepts. 6. Project portfolio with filters (e.g. homes,
+hospitality, offices, commercial); mark sample concepts clearly. 7.
+Simple five-step process: enquiry, consultation, finish selection,
+customization, delivery/installation or handover (describe only services
+the business can actually confirm; make uncertain details editable). 8.
+Audience/service sections for homeowners, interior designers, hotels,
+architects, developers and businesses. 9. Benefits, FAQ,
+contact/quotation section and footer. 10. Testimonials only if clearly
+marked as illustrative placeholders; preferably provide a layout ready
+for real testimonials without inventing customer claims.
+
+INTERACTIONS Implement working mobile navigation, sticky header, smooth
+anchor scrolling, active navigation state, subtle scroll reveals,
+touch-friendly before/after slider, finish selector, portfolio filters,
+gallery lightbox, FAQ accordion, back-to-top control and accessible
+hover/focus states. Respect prefers-reduced-motion. Ensure keyboard
+accessibility and usable mobile layouts.
+
+QUOTE ENQUIRY Build a polished frontend enquiry form with: - Name,
+email, phone, customer type and location. - AC brand/model (optional),
+AC type and quantity. - Preferred finish, intended environment, project
+description and design preferences. - Optional uploads for AC photos and
+interior/reference images. Validate required fields, email/phone
+formats, file types and reasonable upload sizes. Show a
+review/confirmation step before the user sends the enquiry. This is a
+static frontend: do not claim enquiries are stored or delivered
+automatically. Use editable email and WhatsApp contact details from
+config.js to prepare an email or WhatsApp enquiry for the user to send.
+Explain this limitation in the interface or README.
+
+CONFIGURATION In config.js provide editable values for business name,
+tagline, email, WhatsApp number, phone, location and social links. Do
+not invent real contact details; use clearly identified sample/empty
+values and explain how to replace them.
+
+DOCUMENTATION README.md must explain the project, file structure, how to
+open it, how to replace images, edit business details, and configure
+contact links. BUILD.md must describe architecture, sections,
+interactions, form behavior, asset organization, limitations and
+expected behavior.
+
+DELIVERY REQUIREMENTS - Generate the complete source code and all
+available local assets; do not provide snippets or omit required
+files. - Package the complete project as Custom_AC_Studio_Website.zip
+and provide the ZIP plus the source folder. - Do not install
+dependencies, configure environments, create testing infrastructure, run
+tests, deploy, or claim the site has been tested, verified or deployed.
+The user will inspect, configure and run it manually. - Complete the
+entire website and package the deliverables in this run. Do not stop at
+a plan, preview, partial implementation or ask unnecessary questions. -
+Before finishing, ensure the ZIP contains the complete project
+structure, source files, documentation and available assets. Be truthful
+about anything that could not be generated.

@@ -1,0 +1,1050 @@
+/**
+ * Custom AC Studio — Vanilla JavaScript Interactions
+ * ----------------------------------------------------------------------------
+ * Zero dependencies. Handles:
+ *  - Config hydration from window.STUDIO_CONFIG (config.js)
+ *  - Sticky header state & active navigation highlighting
+ *  - Accessible mobile navigation drawer
+ *  - Subtle IntersectionObserver scroll reveals (respects prefers-reduced-motion)
+ *  - Touch & keyboard-friendly before/after comparison slider
+ *  - Finish selector updating preview image, specs & quote shortcut
+ *  - Gallery lightbox modal with keyboard navigation & focus restoration
+ *  - Filterable concept portfolio
+ *  - FAQ accordion
+ *  - Testimonial-ready renderer (zero invented testimonials)
+ *  - Quote enquiry form validation, file checks, review/confirmation step,
+ *    and mailto:/WhatsApp link preparation
+ *  - Back-to-top control
+ */
+
+(function () {
+  "use strict";
+
+  const config = window.STUDIO_CONFIG || {};
+
+  /* ------------------------------------------------------------------------
+     1. Data Definitions (Illustrative Concepts)
+     ------------------------------------------------------------------------ */
+  const FINISHES = [
+    {
+      id: "natural-oak",
+      code: "01",
+      name: "Natural Oak",
+      family: "Timber Series",
+      image: "assets/images/finishes/natural-oak.jpg",
+      alt: "Illustrative concept of a wall-mounted air conditioner exterior casing finished in natural pale oak wood grain",
+      sheen: "Matte to low satin",
+      pairing: "Ivory plaster, pale oak, oatmeal linen",
+      spaces: "Living rooms, calm bedrooms, studios",
+      description:
+        "A calm, pale European oak grain formulated to sit quietly beside light timber flooring, raw linen drapery, and warm ivory limewash walls. Ideal where minimal visual contrast is preferred."
+    },
+    {
+      id: "dark-walnut",
+      code: "02",
+      name: "Dark Walnut",
+      family: "Timber Series",
+      image: "assets/images/finishes/dark-walnut.jpg",
+      alt: "Illustrative concept of a wall-mounted air conditioner exterior casing finished in rich dark walnut wood grain",
+      sheen: "Satin clearcoat",
+      pairing: "Warm sand walls, walnut millwork, bronze",
+      spaces: "Hospitality suites, lounges, dining rooms",
+      description:
+        "Deep espresso-brown wood grain with subtle cathedral figure. Creates intentional harmony alongside dark joinery, credenzas, slatted timber doors, and warm ambient lighting."
+    },
+    {
+      id: "white-marble",
+      code: "03",
+      name: "White Calacatta Marble",
+      family: "Stone Series",
+      image: "assets/images/finishes/white-marble.jpg",
+      alt: "Illustrative concept of a wall-mounted air conditioner exterior casing finished in white Calacatta marble pattern",
+      sheen: "Soft satin",
+      pairing: "Sand limewash, brass fixtures, pale stone",
+      spaces: "Bright residences, boutiques, dressing rooms",
+      description:
+        "Soft ivory stone ground streaked with delicate warm-grey and muted bronze veining. Keeps a room airy while elevating the unit far beyond ordinary plain white plastic."
+    },
+    {
+      id: "black-marble",
+      code: "04",
+      name: "Nero Black Marble",
+      family: "Stone Series",
+      image: "assets/images/finishes/black-marble.jpg",
+      alt: "Illustrative concept of a wall-mounted air conditioner exterior casing finished in Nero black marble pattern",
+      sheen: "Satin clearcoat",
+      pairing: "Espresso oak, travertine, brushed brass",
+      spaces: "Executive offices, libraries, moody suites",
+      description:
+        "Deep charcoal-black stone patterning softened by fine cream and bronze mineral veins. Anchors architectural walls and pairs naturally with dark desks, stone hearths, and warm metals."
+    },
+    {
+      id: "travertine-stone",
+      code: "05",
+      name: "Honed Travertine Stone",
+      family: "Stone Series",
+      image: "assets/images/finishes/travertine-stone.jpg",
+      alt: "Illustrative concept of a wall-mounted air conditioner exterior casing finished in honed warm travertine limestone pattern",
+      sheen: "Low matte",
+      pairing: "Limewash plaster, travertine, olive wood",
+      spaces: "Wellness lounges, spas, minimalist homes",
+      description:
+        "Horizontal sedimentary layers in muted sand, biscuit, and soft taupe. Engineered to dissolve quietly into warm monochrome interiors inspired by natural limestone architecture."
+    },
+    {
+      id: "artistic-abstract",
+      code: "06",
+      name: "Abstract Bronze Ink",
+      family: "Artistic Series",
+      image: "assets/images/finishes/artistic-abstract.jpg",
+      alt: "Illustrative concept of a wall-mounted air conditioner exterior casing finished in artistic abstract bronze, sand, and espresso ink swirls",
+      sheen: "Satin clearcoat",
+      pairing: "Plain ivory walls, rattan, ceramic stoneware",
+      spaces: "Design galleries, cafés, feature living spaces",
+      description:
+        "An expressive yet restrained wash of warm bronze, sand, taupe, and espresso ink currents—turning the wall-mounted casing into a deliberate tonal accent on plain plaster walls."
+    }
+  ];
+
+  const GALLERY_ITEMS = [
+    {
+      src: "assets/images/gallery/dining-gallery.jpg",
+      title: "Dining Gallery & Café Concept",
+      description: "Illustrative concept: Abstract Bronze Ink casing mounted against a plain sunlit ivory wall in a contemporary dining showroom."
+    },
+    {
+      src: "assets/images/craftsmanship/walnut-macro.jpg",
+      title: "Dark Walnut Corner Detail",
+      description: "Illustrative macro study showing how hydro-dipped wood grain wraps seamlessly around rounded casing corners and panel seams."
+    },
+    {
+      src: "assets/images/craftsmanship/marble-macro.jpg",
+      title: "Calacatta Marble Seam Precision",
+      description: "Illustrative macro study highlighting low-sheen protective clearcoat reflection along a water-transfer wrapped casing edge."
+    },
+    {
+      src: "assets/images/finishes/black-marble.jpg",
+      title: "Nero Black Marble Study",
+      description: "Illustrative product concept showcasing deep charcoal-black marble veining strictly on the AC exterior casing."
+    },
+    {
+      src: "assets/images/finishes/travertine-stone.jpg",
+      title: "Honed Travertine Study",
+      description: "Illustrative product concept pairing horizontal limestone patterning with smooth matte warm ivory plaster."
+    },
+    {
+      src: "assets/images/interiors/boutique-hotel.jpg",
+      title: "Evening Hospitality Lounge",
+      description: "Illustrative hospitality concept showing a dark walnut hydro-dipped AC casing matched to slatted suite joinery."
+    }
+  ];
+
+  /* ------------------------------------------------------------------------
+     2. Utility Helpers
+     ------------------------------------------------------------------------ */
+  function getNestedValue(obj, path) {
+    return path.split(".").reduce((acc, part) => (acc && acc[part] !== undefined ? acc[part] : undefined), obj);
+  }
+
+  function isSafeText(val) {
+    return typeof val === "string" && val.trim().length > 0;
+  }
+
+  function sanitizePhoneDigits(raw) {
+    return String(raw || "").replace(/\D+/g, "");
+  }
+
+  function escapeHTML(str) {
+    const div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  /* ------------------------------------------------------------------------
+     3. Hydrate Editable Brand & Contact Details from config.js
+     ------------------------------------------------------------------------ */
+  function hydrateConfig() {
+    document.querySelectorAll("[data-config]").forEach((el) => {
+      const key = el.getAttribute("data-config");
+      const val = getNestedValue(config, key);
+      if (isSafeText(val)) {
+        el.textContent = val;
+      }
+    });
+
+    if (isSafeText(config.businessName)) {
+      document.title = `${config.businessName} — Hydro-Dipped Air Conditioner Casings`;
+    }
+
+    const emailEl = document.getElementById("display-email");
+    const waEl = document.getElementById("display-whatsapp");
+    const phoneEl = document.getElementById("display-phone");
+
+    if (emailEl && isSafeText(config.email)) {
+      const link = document.createElement("a");
+      link.href = `mailto:${encodeURIComponent(config.email.trim()).replace(/%40/g, "@")}`;
+      link.textContent = config.email.trim();
+      link.style.textDecoration = "underline";
+      emailEl.textContent = "";
+      emailEl.appendChild(link);
+    }
+
+    const waDigits = sanitizePhoneDigits(config.whatsappNumber);
+    if (waEl && waDigits.length >= 7) {
+      const link = document.createElement("a");
+      link.href = `https://wa.me/${waDigits}`;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = `+${waDigits}`;
+      link.style.textDecoration = "underline";
+      waEl.textContent = "";
+      waEl.appendChild(link);
+    }
+
+    if (phoneEl && isSafeText(config.phone)) {
+      const link = document.createElement("a");
+      link.href = `tel:${config.phone.replace(/[^\d+]/g, "")}`;
+      link.textContent = config.phone.trim();
+      link.style.textDecoration = "underline";
+      phoneEl.textContent = "";
+      phoneEl.appendChild(link);
+    }
+
+    // Footer optional contact & social links
+    const footerList = document.getElementById("footer-contact-links");
+    if (footerList) {
+      if (isSafeText(config.email)) {
+        const li = document.createElement("li");
+        const a = document.createElement("a");
+        a.href = `mailto:${config.email.trim()}`;
+        a.textContent = config.email.trim();
+        li.appendChild(a);
+        footerList.appendChild(li);
+      }
+      if (isSafeText(config.phone)) {
+        const li = document.createElement("li");
+        const a = document.createElement("a");
+        a.href = `tel:${config.phone.replace(/[^\d+]/g, "")}`;
+        a.textContent = config.phone.trim();
+        li.appendChild(a);
+        footerList.appendChild(li);
+      }
+      const socials = config.socialLinks || {};
+      const socialLabels = {
+        instagram: "Instagram",
+        pinterest: "Pinterest",
+        linkedin: "LinkedIn",
+        behance: "Behance"
+      };
+      Object.keys(socialLabels).forEach((key) => {
+        const url = socials[key];
+        if (isSafeText(url) && /^https?:\/\//i.test(url.trim())) {
+          const li = document.createElement("li");
+          const a = document.createElement("a");
+          a.href = url.trim();
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.textContent = socialLabels[key];
+          li.appendChild(a);
+          footerList.appendChild(li);
+        }
+      });
+    }
+
+    // Render real testimonials if provided in config.js (keeps honest placeholder otherwise)
+    renderTestimonials();
+  }
+
+  function renderTestimonials() {
+    const container = document.getElementById("testimonials-container");
+    if (!container || !Array.isArray(config.testimonials) || config.testimonials.length === 0) {
+      return;
+    }
+
+    const wrapper = document.createElement("div");
+    const heading = document.createElement("div");
+    heading.style.marginBottom = "1.75rem";
+    heading.innerHTML = `<span class="section-kicker">Client Reflections</span><h3 style="font-size: clamp(1.85rem, 3vw, 2.4rem);">Words from finished spaces.</h3>`;
+
+    const list = document.createElement("div");
+    list.className = "testimonials-list";
+
+    config.testimonials.forEach((item) => {
+      if (!item || !isSafeText(item.quote) || !isSafeText(item.author)) return;
+      const card = document.createElement("blockquote");
+      card.className = "testimonial-card";
+      card.style.margin = "0";
+
+      const quote = document.createElement("p");
+      quote.className = "testimonial-quote";
+      quote.textContent = `"${item.quote.trim()}"`;
+
+      const cite = document.createElement("footer");
+      cite.className = "testimonial-author";
+      const metaParts = [item.author.trim()];
+      if (isSafeText(item.role)) metaParts.push(item.role.trim());
+      if (isSafeText(item.projectContext)) metaParts.push(item.projectContext.trim());
+      cite.textContent = metaParts.join(" · ");
+
+      card.appendChild(quote);
+      card.appendChild(cite);
+      list.appendChild(card);
+    });
+
+    if (list.children.length > 0) {
+      wrapper.appendChild(heading);
+      wrapper.appendChild(list);
+      container.innerHTML = "";
+      container.appendChild(wrapper);
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     4. Sticky Header, Scroll Spy & Back-to-Top
+     ------------------------------------------------------------------------ */
+  function initNavigationAndScroll() {
+    const header = document.getElementById("site-header");
+    const backToTop = document.getElementById("back-to-top");
+    const navLinks = Array.from(document.querySelectorAll(".primary-nav .nav-link"));
+    const sectionTargets = navLinks
+      .map((link) => {
+        const id = link.getAttribute("href");
+        return id && id.startsWith("#") ? document.querySelector(id) : null;
+      })
+      .filter(Boolean);
+
+    function onScroll() {
+      const y = window.scrollY || window.pageYOffset;
+      if (header) {
+        header.classList.toggle("is-scrolled", y > 40);
+      }
+      if (backToTop) {
+        backToTop.classList.toggle("is-visible", y > 520);
+      }
+    }
+
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    if (backToTop) {
+      backToTop.addEventListener("click", () => {
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+      });
+    }
+
+    if ("IntersectionObserver" in window && sectionTargets.length > 0) {
+      const spy = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            const id = `#${entry.target.id}`;
+            navLinks.forEach((link) => {
+              link.classList.toggle("is-active", link.getAttribute("href") === id);
+            });
+          });
+        },
+        { rootMargin: "-30% 0px -60% 0px", threshold: 0 }
+      );
+      sectionTargets.forEach((section) => spy.observe(section));
+    }
+
+    // Mobile drawer
+    const menuToggle = document.getElementById("menu-toggle");
+    const menuClose = document.getElementById("menu-close");
+    const mobileNav = document.getElementById("mobile-nav");
+    let lastFocusedBeforeMenu = null;
+
+    function openMenu() {
+      if (!mobileNav || !menuToggle) return;
+      lastFocusedBeforeMenu = document.activeElement;
+      mobileNav.classList.add("is-open");
+      mobileNav.setAttribute("aria-hidden", "false");
+      menuToggle.setAttribute("aria-expanded", "true");
+      document.body.style.overflow = "hidden";
+      if (menuClose) menuClose.focus();
+    }
+
+    function closeMenu() {
+      if (!mobileNav || !menuToggle) return;
+      mobileNav.classList.remove("is-open");
+      mobileNav.setAttribute("aria-hidden", "true");
+      menuToggle.setAttribute("aria-expanded", "false");
+      document.body.style.overflow = "";
+      if (lastFocusedBeforeMenu && typeof lastFocusedBeforeMenu.focus === "function") {
+        lastFocusedBeforeMenu.focus();
+      }
+    }
+
+    if (menuToggle) menuToggle.addEventListener("click", openMenu);
+    if (menuClose) menuClose.addEventListener("click", closeMenu);
+    if (mobileNav) {
+      mobileNav.querySelectorAll("a").forEach((link) => {
+        link.addEventListener("click", closeMenu);
+      });
+    }
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && mobileNav && mobileNav.classList.contains("is-open")) {
+        closeMenu();
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     5. Subtle Scroll Reveals
+     ------------------------------------------------------------------------ */
+  function initScrollReveals() {
+    const elements = Array.from(document.querySelectorAll(".reveal"));
+    if (elements.length === 0) return;
+
+    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced || !("IntersectionObserver" in window)) {
+      elements.forEach((el) => el.classList.add("is-revealed"));
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries, obs) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("is-revealed");
+          obs.unobserve(entry.target);
+        });
+      },
+      { rootMargin: "0px 0px -6% 0px", threshold: 0.08 }
+    );
+
+    elements.forEach((el) => observer.observe(el));
+  }
+
+  /* ------------------------------------------------------------------------
+     6. Before / After Interactive Comparison Slider
+     ------------------------------------------------------------------------ */
+  function initComparisonSlider() {
+    const frame = document.getElementById("compare-frame");
+    const range = document.getElementById("compare-range");
+    const chips = Array.from(document.querySelectorAll("[data-compare-set]"));
+    if (!frame || !range) return;
+
+    function setPosition(value) {
+      const clamped = Math.max(0, Math.min(100, Number(value)));
+      frame.style.setProperty("--position", `${clamped}%`);
+      range.value = String(clamped);
+
+      chips.forEach((chip) => {
+        const target = Number(chip.getAttribute("data-compare-set"));
+        chip.classList.toggle("is-active", Math.abs(target - clamped) <= 4);
+      });
+    }
+
+    range.addEventListener("input", () => setPosition(range.value));
+    chips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        setPosition(chip.getAttribute("data-compare-set"));
+      });
+    });
+
+    // Direct pointer drag support for comfortable touch interaction
+    let isDragging = false;
+    function updateFromPointer(clientX) {
+      const rect = frame.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const percent = ((clientX - rect.left) / rect.width) * 100;
+      setPosition(Math.round(percent));
+    }
+
+    frame.addEventListener("pointerdown", (e) => {
+      if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+      isDragging = true;
+      updateFromPointer(e.clientX);
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (!isDragging) return;
+      updateFromPointer(e.clientX);
+    });
+    window.addEventListener("pointerup", () => {
+      isDragging = false;
+    });
+    window.addEventListener("pointercancel", () => {
+      isDragging = false;
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     7. Finish Collection / Interactive Selector
+     ------------------------------------------------------------------------ */
+  function initFinishSelector() {
+    const listEl = document.getElementById("finish-selector-list");
+    const previewImg = document.getElementById("finish-preview-img");
+    const titleEl = document.getElementById("finish-preview-title");
+    const familyEl = document.getElementById("finish-preview-family");
+    const descEl = document.getElementById("finish-preview-description");
+    const sheenEl = document.getElementById("finish-preview-sheen");
+    const pairingEl = document.getElementById("finish-preview-pairing");
+    const spacesEl = document.getElementById("finish-preview-spaces");
+    const ctaEl = document.getElementById("finish-quote-cta");
+    const formFinishSelect = document.getElementById("preferredFinish");
+
+    if (!listEl || !previewImg) return;
+
+    let activeId = FINISHES[0].id;
+    let swapTimer = null;
+
+    function selectFinish(finishId) {
+      const finish = FINISHES.find((f) => f.id === finishId);
+      if (!finish) return;
+      activeId = finish.id;
+
+      listEl.querySelectorAll(".finish-option").forEach((btn) => {
+        const isActive = btn.getAttribute("data-finish-id") === activeId;
+        btn.classList.toggle("is-active", isActive);
+        btn.setAttribute("aria-selected", isActive ? "true" : "false");
+        btn.setAttribute("tabindex", isActive ? "0" : "-1");
+      });
+
+      if (swapTimer) window.clearTimeout(swapTimer);
+      previewImg.classList.add("is-switching");
+      swapTimer = window.setTimeout(() => {
+        previewImg.src = finish.image;
+        previewImg.alt = finish.alt;
+        previewImg.classList.remove("is-switching");
+      }, 120);
+
+      if (titleEl) titleEl.textContent = finish.name;
+      if (familyEl) familyEl.textContent = `${finish.family} · Sample Concept ${finish.code}`;
+      if (descEl) descEl.textContent = finish.description;
+      if (sheenEl) sheenEl.textContent = finish.sheen;
+      if (pairingEl) pairingEl.textContent = finish.pairing;
+      if (spacesEl) spacesEl.textContent = finish.spaces;
+      if (ctaEl) {
+        ctaEl.textContent = `Enquire About ${finish.name}`;
+        ctaEl.setAttribute("data-selected-finish", finish.name);
+      }
+    }
+
+    FINISHES.forEach((finish, index) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `finish-option${index === 0 ? " is-active" : ""}`;
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("data-finish-id", finish.id);
+      btn.setAttribute("aria-selected", index === 0 ? "true" : "false");
+      btn.setAttribute("tabindex", index === 0 ? "0" : "-1");
+
+      btn.innerHTML = `
+        <span class="finish-swatch" style="background-image: url('${finish.image}');" aria-hidden="true"></span>
+        <span>
+          <span class="finish-option-name">${escapeHTML(finish.name)}</span>
+          <span class="finish-option-meta">${escapeHTML(finish.family)}</span>
+        </span>
+        <span class="finish-option-code">${escapeHTML(finish.code)}</span>
+      `;
+
+      btn.addEventListener("click", () => selectFinish(finish.id));
+      btn.addEventListener("keydown", (event) => {
+        let nextIndex = index;
+        if (event.key === "ArrowDown" || event.key === "ArrowRight") {
+          nextIndex = (index + 1) % FINISHES.length;
+        } else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
+          nextIndex = (index - 1 + FINISHES.length) % FINISHES.length;
+        } else if (event.key === "Home") {
+          nextIndex = 0;
+        } else if (event.key === "End") {
+          nextIndex = FINISHES.length - 1;
+        } else {
+          return;
+        }
+        event.preventDefault();
+        const nextFinish = FINISHES[nextIndex];
+        selectFinish(nextFinish.id);
+        const nextBtn = listEl.querySelector(`[data-finish-id="${nextFinish.id}"]`);
+        if (nextBtn) nextBtn.focus();
+      });
+
+      listEl.appendChild(btn);
+    });
+
+    if (ctaEl && formFinishSelect) {
+      ctaEl.addEventListener("click", () => {
+        const chosen = ctaEl.getAttribute("data-selected-finish") || FINISHES[0].name;
+        for (const opt of formFinishSelect.options) {
+          if (opt.value === chosen) {
+            formFinishSelect.value = chosen;
+            break;
+          }
+        }
+      });
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     8. Gallery Lightbox
+     ------------------------------------------------------------------------ */
+  function initLightbox() {
+    const lightbox = document.getElementById("lightbox");
+    const imgEl = document.getElementById("lightbox-img");
+    const titleEl = document.getElementById("lightbox-title");
+    const descEl = document.getElementById("lightbox-description");
+    const counterEl = document.getElementById("lightbox-counter");
+    const prevBtn = document.getElementById("lightbox-prev");
+    const nextBtn = document.getElementById("lightbox-next");
+    const closeBtn = document.getElementById("lightbox-close");
+    const triggers = Array.from(document.querySelectorAll("[data-gallery-index]"));
+
+    if (!lightbox || !imgEl || triggers.length === 0) return;
+
+    let currentIndex = 0;
+    let lastFocused = null;
+
+    function showSlide(index) {
+      currentIndex = (index + GALLERY_ITEMS.length) % GALLERY_ITEMS.length;
+      const item = GALLERY_ITEMS[currentIndex];
+      imgEl.src = item.src;
+      imgEl.alt = `${item.title} — ${item.description}`;
+      if (titleEl) titleEl.textContent = item.title;
+      if (descEl) descEl.textContent = item.description;
+      if (counterEl) counterEl.textContent = `${currentIndex + 1} / ${GALLERY_ITEMS.length}`;
+    }
+
+    function openLightbox(index) {
+      lastFocused = document.activeElement;
+      showSlide(index);
+      lightbox.classList.add("is-open");
+      lightbox.setAttribute("aria-hidden", "false");
+      document.body.style.overflow = "hidden";
+      if (closeBtn) closeBtn.focus();
+    }
+
+    function closeLightbox() {
+      lightbox.classList.remove("is-open");
+      lightbox.setAttribute("aria-hidden", "true");
+      document.body.style.overflow = "";
+      if (lastFocused && typeof lastFocused.focus === "function") {
+        lastFocused.focus();
+      }
+    }
+
+    triggers.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.getAttribute("data-gallery-index")) || 0;
+        openLightbox(idx);
+      });
+    });
+
+    if (prevBtn) prevBtn.addEventListener("click", () => showSlide(currentIndex - 1));
+    if (nextBtn) nextBtn.addEventListener("click", () => showSlide(currentIndex + 1));
+    if (closeBtn) closeBtn.addEventListener("click", closeLightbox);
+
+    lightbox.addEventListener("click", (event) => {
+      if (event.target === lightbox) closeLightbox();
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (!lightbox.classList.contains("is-open")) return;
+      if (event.key === "Escape") closeLightbox();
+      if (event.key === "ArrowLeft") showSlide(currentIndex - 1);
+      if (event.key === "ArrowRight") showSlide(currentIndex + 1);
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     9. Portfolio Filters
+     ------------------------------------------------------------------------ */
+  function initPortfolioFilters() {
+    const buttons = Array.from(document.querySelectorAll(".filter-btn[data-filter]"));
+    const cards = Array.from(document.querySelectorAll(".portfolio-card[data-category]"));
+    if (buttons.length === 0 || cards.length === 0) return;
+
+    buttons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const filter = btn.getAttribute("data-filter");
+
+        buttons.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle("is-active", active);
+          b.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+
+        cards.forEach((card) => {
+          const match = filter === "all" || card.getAttribute("data-category") === filter;
+          card.hidden = !match;
+        });
+      });
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     10. FAQ Accordion
+     ------------------------------------------------------------------------ */
+  function initFaqAccordion() {
+    const triggers = Array.from(document.querySelectorAll(".faq-trigger"));
+    if (triggers.length === 0) return;
+
+    triggers.forEach((trigger) => {
+      trigger.addEventListener("click", () => {
+        const expanded = trigger.getAttribute("aria-expanded") === "true";
+        const panelId = trigger.getAttribute("aria-controls");
+        const panel = panelId ? document.getElementById(panelId) : null;
+
+        // Close others for a clean editorial rhythm
+        triggers.forEach((other) => {
+          if (other === trigger) return;
+          other.setAttribute("aria-expanded", "false");
+          const otherPanel = document.getElementById(other.getAttribute("aria-controls"));
+          if (otherPanel) otherPanel.style.maxHeight = null;
+        });
+
+        trigger.setAttribute("aria-expanded", expanded ? "false" : "true");
+        if (panel) {
+          panel.style.maxHeight = expanded ? null : `${panel.scrollHeight}px`;
+        }
+      });
+    });
+
+    window.addEventListener("resize", () => {
+      triggers.forEach((trigger) => {
+        if (trigger.getAttribute("aria-expanded") === "true") {
+          const panel = document.getElementById(trigger.getAttribute("aria-controls"));
+          if (panel) panel.style.maxHeight = `${panel.scrollHeight}px`;
+        }
+      });
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     11. Quote Enquiry Form (Validation, File Checks & Review Step)
+     ------------------------------------------------------------------------ */
+  function initEnquiryForm() {
+    const form = document.getElementById("enquiry-form");
+    const statusBanner = document.getElementById("form-status-banner");
+    const reviewPanel = document.getElementById("review-panel");
+    const reviewSummary = document.getElementById("review-summary");
+    const uploadReminder = document.getElementById("review-upload-reminder");
+    const configMissingAlert = document.getElementById("config-missing-alert");
+    const sendEmailBtn = document.getElementById("send-email-btn");
+    const sendWhatsappBtn = document.getElementById("send-whatsapp-btn");
+    const copyBtn = document.getElementById("copy-summary-btn");
+    const copyFeedback = document.getElementById("copy-feedback");
+    const editBtn = document.getElementById("edit-enquiry-btn");
+    const acPhotosInput = document.getElementById("acPhotos");
+    const refPhotosInput = document.getElementById("referenceImages");
+
+    if (!form || !reviewPanel) return;
+
+    const maxSizeMB = Number((config.serviceNotes && config.serviceNotes.maxUploadFileSizeMB) || 5);
+    const maxFiles = Number((config.serviceNotes && config.serviceNotes.maxUploadFilesPerField) || 4);
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+    let latestPlainTextSummary = "";
+
+    function setError(fieldName, message) {
+      const input = form.querySelector(`[name="${fieldName}"]`);
+      const errorEl = form.querySelector(`[data-error-for="${fieldName}"]`);
+      if (input) {
+        if (message) {
+          input.setAttribute("aria-invalid", "true");
+        } else {
+          input.removeAttribute("aria-invalid");
+        }
+      }
+      if (errorEl) errorEl.textContent = message || "";
+    }
+
+    function clearAllErrors() {
+      form.querySelectorAll("[data-error-for]").forEach((el) => {
+        el.textContent = "";
+      });
+      form.querySelectorAll("[aria-invalid]").forEach((el) => {
+        el.removeAttribute("aria-invalid");
+      });
+      if (statusBanner) {
+        statusBanner.hidden = true;
+        statusBanner.classList.remove("is-error");
+        statusBanner.textContent = "";
+      }
+    }
+
+    function validateFiles(input, listId) {
+      const listEl = document.getElementById(listId);
+      if (listEl) listEl.textContent = "";
+      if (!input || !input.files || input.files.length === 0) return "";
+
+      if (input.files.length > maxFiles) {
+        return `Please select up to ${maxFiles} image files.`;
+      }
+
+      const summaryLines = [];
+      for (const file of input.files) {
+        if (!allowedTypes.includes(file.type)) {
+          return `"${file.name}" is not a supported image format. Use JPG, PNG, or WebP.`;
+        }
+        const sizeMB = file.size / (1024 * 1024);
+        if (sizeMB > maxSizeMB) {
+          return `"${file.name}" exceeds the ${maxSizeMB} MB per-file limit.`;
+        }
+        summaryLines.push(`${file.name} (${sizeMB.toFixed(1)} MB)`);
+      }
+
+      if (listEl) {
+        summaryLines.forEach((line) => {
+          const item = document.createElement("div");
+          item.textContent = line;
+          listEl.appendChild(item);
+        });
+      }
+      return "";
+    }
+
+    if (acPhotosInput) {
+      acPhotosInput.addEventListener("change", () => {
+        setError("acPhotos", validateFiles(acPhotosInput, "acPhotos-list"));
+      });
+    }
+    if (refPhotosInput) {
+      refPhotosInput.addEventListener("change", () => {
+        setError("referenceImages", validateFiles(refPhotosInput, "referenceImages-list"));
+      });
+    }
+
+    function getFileNames(input) {
+      if (!input || !input.files || input.files.length === 0) return [];
+      return Array.from(input.files).map((f) => f.name);
+    }
+
+    function buildSummaryText(data) {
+      const lines = [
+        config.emailSubjectPrefix || "Custom AC Studio — Quotation Enquiry",
+        "----------------------------------------",
+        `Name: ${data.fullName}`,
+        `Email: ${data.email}`,
+        `Phone / WhatsApp: ${data.phone}`,
+        `Customer Type: ${data.customerType}`,
+        `Project Location: ${data.location}`,
+        "",
+        `AC Brand / Model: ${data.acBrand || "Not specified"}`,
+        `AC Type: ${data.acType}`,
+        `Quantity: ${data.quantity}`,
+        `Preferred Finish: ${data.preferredFinish}`,
+        `Intended Environment: ${data.environment}`,
+        `Design Preferences: ${data.designPreferences || "Not specified"}`,
+        "",
+        "Project Description:",
+        data.projectDescription
+      ];
+
+      if (data.acPhotoNames.length > 0 || data.referenceNames.length > 0) {
+        lines.push("");
+        lines.push("Selected Images (please attach manually when sending):");
+        if (data.acPhotoNames.length > 0) {
+          lines.push(`- AC Photos: ${data.acPhotoNames.join(", ")}`);
+        }
+        if (data.referenceNames.length > 0) {
+          lines.push(`- Interior / Reference Images: ${data.referenceNames.join(", ")}`);
+        }
+      }
+      return lines.join("\n");
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      clearAllErrors();
+
+      const data = {
+        fullName: form.fullName.value.trim(),
+        email: form.email.value.trim(),
+        phone: form.phone.value.trim(),
+        customerType: form.customerType.value.trim(),
+        location: form.location.value.trim(),
+        acBrand: form.acBrand.value.trim(),
+        acType: form.acType.value.trim(),
+        quantity: form.quantity.value.trim(),
+        preferredFinish: form.preferredFinish.value.trim(),
+        environment: form.environment.value.trim(),
+        designPreferences: form.designPreferences.value.trim(),
+        projectDescription: form.projectDescription.value.trim(),
+        acPhotoNames: getFileNames(acPhotosInput),
+        referenceNames: getFileNames(refPhotosInput)
+      };
+
+      const errors = {};
+
+      if (data.fullName.length < 2) errors.fullName = "Please enter your name.";
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(data.email)) {
+        errors.email = "Please enter a valid email address.";
+      }
+      const phoneDigits = sanitizePhoneDigits(data.phone);
+      if (phoneDigits.length < 7 || phoneDigits.length > 16) {
+        errors.phone = "Please enter a valid phone number (7 to 16 digits).";
+      }
+      if (!data.customerType) errors.customerType = "Please select a customer type.";
+      if (data.location.length < 2) errors.location = "Please enter the project city or location.";
+      if (!data.acType) errors.acType = "Please select an AC unit type.";
+      const qtyNum = Number(data.quantity);
+      if (!Number.isInteger(qtyNum) || qtyNum < 1 || qtyNum > 500) {
+        errors.quantity = "Enter a whole number between 1 and 500.";
+      }
+      if (!data.preferredFinish) errors.preferredFinish = "Please select a finish direction.";
+      if (!data.environment) errors.environment = "Please select an intended environment.";
+      if (data.projectDescription.length < 10) {
+        errors.projectDescription = "Please share a brief description of your project (at least 10 characters).";
+      }
+
+      const acFileErr = validateFiles(acPhotosInput, "acPhotos-list");
+      const refFileErr = validateFiles(refPhotosInput, "referenceImages-list");
+      if (acFileErr) errors.acPhotos = acFileErr;
+      if (refFileErr) errors.referenceImages = refFileErr;
+
+      const errorKeys = Object.keys(errors);
+      if (errorKeys.length > 0) {
+        errorKeys.forEach((key) => setError(key, errors[key]));
+        if (statusBanner) {
+          statusBanner.textContent = `Please review ${errorKeys.length} highlighted field${errorKeys.length > 1 ? "s" : ""} before continuing.`;
+          statusBanner.classList.add("is-error");
+          statusBanner.hidden = false;
+        }
+        const firstInvalid = form.querySelector(`[name="${errorKeys[0]}"]`);
+        if (firstInvalid) firstInvalid.focus();
+        return;
+      }
+
+      // Render Review Summary
+      const summaryRows = [
+        ["Name", data.fullName],
+        ["Email", data.email],
+        ["Phone / WhatsApp", data.phone],
+        ["Customer Type", data.customerType],
+        ["Location", data.location],
+        ["AC Brand / Model", data.acBrand || "Not specified"],
+        ["AC Type", data.acType],
+        ["Quantity", String(qtyNum)],
+        ["Preferred Finish", data.preferredFinish],
+        ["Intended Environment", data.environment],
+        ["Design Preferences", data.designPreferences || "Not specified"],
+        ["Project Description", data.projectDescription, true]
+      ];
+
+      if (data.acPhotoNames.length > 0) {
+        summaryRows.push(["AC Unit Photos", data.acPhotoNames.join(", "), true]);
+      }
+      if (data.referenceNames.length > 0) {
+        summaryRows.push(["Interior / Reference Images", data.referenceNames.join(", "), true]);
+      }
+
+      reviewSummary.innerHTML = "";
+      summaryRows.forEach(([label, value, isFull]) => {
+        const row = document.createElement("div");
+        row.className = `review-row${isFull ? " review-row-full" : ""}`;
+        const dt = document.createElement("dt");
+        dt.textContent = label;
+        const dd = document.createElement("dd");
+        dd.textContent = value;
+        row.appendChild(dt);
+        row.appendChild(dd);
+        reviewSummary.appendChild(row);
+      });
+
+      if (uploadReminder) {
+        const totalFiles = data.acPhotoNames.length + data.referenceNames.length;
+        if (totalFiles > 0) {
+          uploadReminder.textContent =
+            "Note on selected photos: Browsers cannot attach local files automatically to mailto: or WhatsApp links. Please attach your selected image(s) directly inside your email client or WhatsApp chat before sending.";
+          uploadReminder.hidden = false;
+        } else {
+          uploadReminder.hidden = true;
+        }
+      }
+
+      latestPlainTextSummary = buildSummaryText(data);
+
+      const configuredEmail = isSafeText(config.email) ? config.email.trim() : "";
+      const configuredWA = sanitizePhoneDigits(config.whatsappNumber);
+      const subject = `${config.emailSubjectPrefix || "Custom AC Studio — Quotation Enquiry"} (${data.fullName})`;
+
+      if (sendEmailBtn) {
+        if (configuredEmail) {
+          sendEmailBtn.href = `mailto:${configuredEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(latestPlainTextSummary)}`;
+          sendEmailBtn.hidden = false;
+        } else {
+          sendEmailBtn.hidden = true;
+        }
+      }
+
+      if (sendWhatsappBtn) {
+        if (configuredWA.length >= 7) {
+          sendWhatsappBtn.href = `https://wa.me/${configuredWA}?text=${encodeURIComponent(latestPlainTextSummary)}`;
+          sendWhatsappBtn.hidden = false;
+        } else {
+          sendWhatsappBtn.hidden = true;
+        }
+      }
+
+      if (configMissingAlert) {
+        const missing = [];
+        if (!configuredEmail) missing.push("email");
+        if (configuredWA.length < 7) missing.push("whatsappNumber");
+        if (missing.length > 0) {
+          configMissingAlert.textContent =
+            `Contact link setup required: Please add ${missing.join(" and ")} in config.js to enable direct sending buttons. In the meantime, use "Copy Summary" below to share your enquiry.`;
+          configMissingAlert.hidden = false;
+        } else {
+          configMissingAlert.hidden = true;
+        }
+      }
+
+      if (copyFeedback) copyFeedback.textContent = "";
+      form.hidden = true;
+      reviewPanel.hidden = false;
+      reviewPanel.focus();
+    });
+
+    if (editBtn) {
+      editBtn.addEventListener("click", () => {
+        reviewPanel.hidden = true;
+        form.hidden = false;
+        form.fullName.focus();
+      });
+    }
+
+    if (copyBtn) {
+      copyBtn.addEventListener("click", async () => {
+        if (!latestPlainTextSummary) return;
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(latestPlainTextSummary);
+          } else {
+            const temp = document.createElement("textarea");
+            temp.value = latestPlainTextSummary;
+            temp.setAttribute("readonly", "");
+            temp.style.position = "fixed";
+            temp.style.opacity = "0";
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand("copy");
+            document.body.removeChild(temp);
+          }
+          if (copyFeedback) {
+            copyFeedback.textContent = "Enquiry summary copied to your clipboard.";
+          }
+        } catch (err) {
+          if (copyFeedback) {
+            copyFeedback.textContent = "Unable to copy automatically. Please select and copy the summary text above.";
+          }
+        }
+      });
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     12. Boot
+     ------------------------------------------------------------------------ */
+  document.addEventListener("DOMContentLoaded", () => {
+    hydrateConfig();
+    initNavigationAndScroll();
+    initScrollReveals();
+    initComparisonSlider();
+    initFinishSelector();
+    initLightbox();
+    initPortfolioFilters();
+    initFaqAccordion();
+    initEnquiryForm();
+  });
+})();
